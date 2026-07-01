@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Valley Forge Digital Game</title>
+<style>
+  :root{--blue:#2f5f99;--light:#eaf4ff;--gold:#f2c94c;--red:#b91c1c;}
+  *{box-sizing:border-box} body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#dbeafe;color:#172033;padding-bottom:86px;}
+  header{background:#244e83;color:white;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 2px 8px #0004;}
+  h1{margin:0;font-size:28px}.small{font-size:14px;opacity:.92}
+  main{display:grid;grid-template-columns:minmax(620px,1fr) 360px;gap:12px;padding:12px;max-width:1420px;margin:auto;align-items:start;}
+  #boardWrap{position:relative;background:white;border:4px solid #244e83;border-radius:10px;overflow:hidden;box-shadow:0 4px 12px #0003;align-self:start;height:auto;line-height:0;}
+  #boardImg{width:100%;display:block;height:auto;}
+  .spaceDot{position:absolute;width:4.1%;aspect-ratio:1;border-radius:50%;background:transparent;border:0;transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:4;}
+  .spaceDot.active{box-shadow:none;background:transparent;border-color:transparent;}
+  .spaceDot.moveChoice{opacity:1!important;pointer-events:auto!important;background:#ffd700!important;border:5px solid white!important;box-shadow:0 0 0 8px rgba(250,204,21,.45),0 0 32px #f59e0b;cursor:pointer;animation:spaceBigPulse .7s infinite;z-index:8;}
+  .spaceDot.moveChoice:hover{transform:translate(-50%,-50%) scale(1.65);}
+  .token{position:absolute;width:3.8%;aspect-ratio:1;border-radius:50%;border:3px solid white;display:flex;align-items:center;justify-content:center;font-weight:bold;box-shadow:0 3px 8px #0007;transform:translate(-50%,-50%);transition:all .45s ease;z-index:5;color:white;text-shadow:1px 1px 1px #000;}
+  .p0{background:#2563eb}.p1{background:#dc2626}.p2{background:#16a34a}.p3{background:#9333ea}
+  aside{display:flex;flex-direction:column;gap:10px}.panel{background:#f8fbff;border:3px solid #244e83;border-radius:10px;padding:10px;box-shadow:0 2px 8px #0002;}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{font-family:inherit;font-size:16px;font-weight:bold;border:0;border-radius:8px;padding:10px 12px;background:#244e83;color:white;cursor:pointer;box-shadow:0 3px 0 #16365d;}button:hover{filter:brightness(1.08)}button:disabled{opacity:.45;cursor:not-allowed}.gold{background:#b7791f}.red{background:#b91c1c}.green{background:#15803d}
+  #dice{font-size:54px;text-align:center;background:white;border:3px solid #244e83;border-radius:10px;margin:6px 0;padding:5px;}
+  .coinBanner{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.coinBadge{background:#fff8dc;border:3px solid #d99b12;border-radius:12px;padding:8px;text-align:center;font-weight:bold;font-size:20px;box-shadow:0 2px 6px #0002}.coinBadge.turn{outline:4px solid #f59e0b}.coinBadge .label{display:block;font-size:13px;color:#355071}.coinBadge.loseChoice,.coinPill.loseChoice{cursor:pointer;background:#fee2e2;border-color:#dc2626;animation:coinLoseBigPulse .7s infinite;position:relative;z-index:25}.players{display:grid;grid-template-columns:1fr;gap:8px}.playerCard{background:#edf6ff;border:2px solid #86a9d2;border-radius:10px;padding:8px}.playerCard.turn{outline:4px solid #f59e0b;background:#fff7df}.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.coinPill{background:#fff8dc;border:2px solid #d99b12;border-radius:999px;padding:4px 10px;font-size:18px;font-weight:bold}.icons{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.icon{background:white;border:2px solid #475569;border-radius:8px;text-align:center;padding:5px;min-height:58px;font-size:12px;position:relative}.icon .pic{font-size:24px}.icon.selectable{background:#fff3bf;border:4px solid #f59e0b;cursor:pointer;animation:itemBigPulse .7s infinite;z-index:25}.icon.selectable:hover{transform:scale(1.18)}.icon.done{background:#dcfce7}.icon.done:after{content:'✓';position:absolute;right:4px;top:-8px;font-size:32px;color:#15803d;font-weight:bold;}
+  #bankBtn{font-size:22px;background:#7c3f12;box-shadow:0 3px 0 #4a250b;position:relative;overflow:hidden}#bankBtn.attention{animation:bankBigPulse .7s infinite;z-index:25}.flyingCoin{position:fixed;width:34px;height:34px;border-radius:50%;background:#facc15;border:3px solid #d97706;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#92400e;z-index:50;pointer-events:none;box-shadow:0 3px 8px #0005;transition:all .65s ease}.coinTarget{animation:coinFlash .8s ease}.pendingBox{height:76px;min-height:76px;max-height:76px;margin-top:10px;background:#fff7df;border:4px solid #d97706;border-radius:12px;padding:8px 10px;text-align:center;font-weight:bold;font-size:17px;color:#7c2d12;line-height:1.18;display:flex;align-items:center;justify-content:center;overflow:hidden}.pendingBox.hidden{display:flex!important;visibility:hidden}@keyframes itemBigPulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(251,191,36,.9)}50%{transform:scale(1.2);box-shadow:0 0 0 18px rgba(251,191,36,.35)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(251,191,36,0)}}@keyframes spaceBigPulse{0%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(251,191,36,.85)}50%{transform:translate(-50%,-50%) scale(1.6);box-shadow:0 0 0 20px rgba(251,191,36,.3),0 0 32px gold}100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(251,191,36,0)}}@keyframes bankBigPulse{0%,100%{transform:scale(1);box-shadow:0 3px 0 #4a250b}50%{transform:scale(1.16);box-shadow:0 0 28px gold,0 3px 0 #4a250b}}@keyframes coinLoseBigPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(220,38,38,.8)}50%{transform:scale(1.14);box-shadow:0 0 0 16px rgba(220,38,38,.28),0 0 28px #dc2626}}@keyframes promptBigPulse{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.04);filter:brightness(1.12)}}@keyframes pulseIcon{from{filter:brightness(1)}to{filter:brightness(1.15)}}@keyframes pulseMove{from{filter:brightness(1)}to{filter:brightness(1.18)}}@keyframes coinFlash{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}#log{height:128px;overflow:auto;background:white;border:2px solid #9bb6d5;border-radius:8px;padding:8px;font-size:14px}.msg{margin-bottom:5px}.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20}.modalBox{max-width:620px;background:#fff;border:5px solid #244e83;border-radius:18px;padding:22px;text-align:center;box-shadow:0 8px 28px #0008}.modalBox h2{margin-top:0;font-size:34px;color:#244e83}.hidden{display:none}.choiceGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.rules{font-size:14px;line-height:1.32}.storeChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.storeChoices button{font-size:14px;padding:8px}.credit{font-size:12px;text-align:center;color:#355071}
+  @media(max-width:1000px){main{grid-template-columns:1fr} aside{order:-1}.token{width:4.8%}.spaceDot{width:5.5%}}
+</style>
+</head>
+<body>
+<header><div><h1>Valley Forge</h1><div class="small">Collect all 6 supplies and morale icons before the other players.</div></div><button id="newGameBtn" class="gold">New Game</button></header>
+<main>
+  <section id="boardWrap">
+    <img id="boardImg" src="assets/valley-forge-board.png" alt="Valley Forge board from the original game" />
+  </section>
+  <aside>
+    <div class="panel"><div class="row"><strong id="turnLabel">Player 1's Turn</strong><span id="coinLabel" class="coinPill">🪙 Coins: 3</span></div><div id="coinBanner" class="coinBanner"></div><div id="dice">⚀</div><div class="controls"><button id="rollBtn">Roll Dice</button><button id="endBtn" disabled>End Turn</button><button id="storeBtn" class="green">General Store</button><button id="rulesBtn">Rules</button></div><button id="bankBtn" class="gold" disabled>🏦 Bank</button><div id="pendingBox" class="pendingBox hidden"></div></div>
+    <div class="panel"><strong>Player Boards</strong><div id="players" class="players"></div></div>
+    <div class="panel"><strong>Game Log</strong><div id="log"></div></div>
+    <div class="credit">Based on the uploaded Valley Forge printable game board and cards.</div>
+  </aside>
+</main>
+<div id="startModal" class="modal"><div class="modalBox"><h2>Valley Forge</h2><p>Choose how many players will try to complete their Valley Forge score card.</p><div class="choiceGrid"><button data-players="1">1 Player</button><button data-players="2">2 Players</button><button data-players="3">3 Players</button><button data-players="4">4 Players</button></div><p class="rules">Start on <b>Pass Go</b> with 3 coins. Roll, move, follow the space, and collect all 6 icons: shoes, rations, troops, log cabins, Marquis de Lafayette, and General von Steuben.</p></div></div>
+<div id="popup" class="modal hidden"><div class="modalBox" id="popupBox"></div></div>
+<script>
+const spaces=[
+ {name:'Start & Pass Go',type:'start',x:93,y:94},
+ {name:'Pay 1 coin: Log Cabins',type:'buy',item:'cabin',cost:1,x:79,y:94},
+ {name:'Morale is high. Collect 2 extra coins.',type:'coins',amount:2,x:64,y:84},
+ {name:'Smoke chokes the men. Lose 1 coin.',type:'coins',amount:-1,x:50,y:94},
+ {name:'Pay 1 coin: Shoes',type:'buy',item:'shoes',cost:1,x:36,y:94},
+ {name:'Mystery Card',type:'mystery',x:22,y:94},
+ {name:'Pay 1 coin: Rations',type:'buy',item:'rations',cost:1,x:8,y:84},
+ {name:'Pay 2 coins: Troops',type:'buy',item:'troops',cost:2,x:8,y:68},
+ {name:'Training is going well. Take an extra coin.',type:'coins',amount:1,x:8,y:50},
+ {name:'Pay 1 coin: Rations',type:'buy',item:'rations',cost:1,x:8,y:32},
+ {name:'Pay 1 coin: Shoes',type:'buy',item:'shoes',cost:1,x:8,y:12},
+ {name:'Soldiers are dying. Lose 1 coin.',type:'coins',amount:-1,x:22,y:9},
+ {name:'Mystery Card',type:'mystery',x:36,y:9},
+ {name:'Pay 1 coin: Log Cabins',type:'buy',item:'cabin',cost:1,x:50,y:9},
+ {name:'Pay 2 coins: Troops',type:'buy',item:'troops',cost:2,x:65,y:9},
+ {name:'Pay 1 coin: Rations',type:'buy',item:'rations',cost:1,x:79,y:9},
+ {name:'The men have no shoes. Lose 1 coin.',type:'coins',amount:-1,x:93,y:9},
+ {name:'Soldiers are deserting! Lose 1 coin.',type:'coins',amount:-1,x:93,y:27},
+ {name:'Mystery Card',type:'mystery',x:93,y:45},
+ {name:'Pay 2 coins: Troops',type:'buy',item:'troops',cost:2,x:93,y:63}
+];
+const items={shoes:['👞','Shoes'],troops:['🪖','Troops'],rations:['🍞','Rations'],cabin:['🏠','Log Cabins'],lafayette:['🎖️','Lafayette'],steuben:['⭐','von Steuben']};
+const mystery=[
+ {text:'Marquis de Lafayette has joined the Americans. Morale is high! Place a counter on this picture.',item:'lafayette'},
+ {text:'General von Steuben has joined the Americans. Morale is high! Place a counter on this picture.',item:'steuben'},
+ {text:'Training is going well. Take 3 extra coins.',coins:3},
+ {text:'Training is going well. Take 1 extra coin.',coins:1},
+ {text:'A supply of shoes has arrived! Place a counter on the shoes space.',item:'shoes'},
+ {text:'Troops are being trained. Place a counter on the troops space.',item:'troops'},
+ {text:'Rations are coming in. Place a counter on the rations space.',item:'rations'},
+ {text:'Place a counter on the log cabins space.',item:'cabin'},
+ {text:'Men are deserting the camp. Lose 1 coin.',coins:-1},
+ {text:'Men are dying of cold. Lose 1 coin.',coins:-1},
+ {text:'Smoke chokes the men. Lose 1 coin.',coins:-1}
+];
+let players=[],turn=0,rolled=false,numPlayers=1,moving=false,gameOver=false,pendingItem=null,pendingCoins=0,pendingCoinLoss=0,pendingAfter=null,pendingMove=null,lastRoll=0,coinAnimating=false;
+const board=document.getElementById('boardWrap'), playersDiv=document.getElementById('players'), logDiv=document.getElementById('log'), popup=document.getElementById('popup'), popupBox=document.getElementById('popupBox');
+function addBoardPieces(){document.querySelectorAll('.spaceDot,.token').forEach(e=>e.remove()); spaces.forEach((s,i)=>{let d=document.createElement('div');d.className='spaceDot';d.style.left=s.x+'%';d.style.top=s.y+'%';d.title=(i+1)+'. '+s.name;board.appendChild(d);}); players.forEach((p,i)=>{let t=document.createElement('div');t.className='token p'+i;t.id='token'+i;t.textContent=i+1;board.appendChild(t);moveToken(i,false);});}
+function moveToken(i,animate=true){
+  const p=players[i],s=spaces[p.pos],t=document.getElementById('token'+i); if(!t)return;
+  const same=players.filter(q=>q.pos===p.pos);
+  const overlap=same.findIndex(q=>q===p);
+  const offsets=[[0,0],[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2]][overlap]||[0,0];
+  let x=s.x+offsets[0], y=s.y+offsets[1];
+  // Keep counters centered on the printed squares and never outside the board image.
+  x=Math.max(4.5,Math.min(95.5,x));
+  y=Math.max(7.5,Math.min(84.5,y));
+  t.style.left=x+'%';
+  t.style.top=y+'%';
+}
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+async function slideTokenSteps(i,steps){
+  moving=true; render();
+  const p=players[i];
+  for(let n=0;n<steps;n++){
+    const old=p.pos;
+    p.pos=(p.pos+1)%spaces.length;
+    if(old===spaces.length-1){log(p.name+' passed Go and collected 3 coins.'); await gainCoins(3, ()=>{}, p.computer);}
+    moveToken(i,true); render();
+    await wait(330);
+  }
+  moving=false; render();
+}
+function currentIsComputer(){return !!players[turn]?.computer;}
+function maybeComputerTurn(){if(gameOver)return; if(currentIsComputer()){setTimeout(()=>roll(),650);}}
+function finishTurnSoon(){if(gameOver)return; setTimeout(()=>endTurn(),350);}
+
+function newGame(n=1){
+  numPlayers=n; gameOver=false;
+  const count=n===1?2:n;
+  players=Array.from({length:count},(_,i)=>({name:n===1?(i===0?'Player 1':'Computer'):'Player '+(i+1),computer:n===1&&i===1,coins:3,pos:0,items:{shoes:false,troops:false,rations:false,cabin:false,lafayette:false,steuben:false}}));
+  turn=0;rolled=false;moving=false;pendingItem=null;pendingCoins=0;pendingCoinLoss=0;pendingAfter=null;pendingMove=null;lastRoll=0;coinAnimating=false; logDiv.innerHTML=''; addBoardPieces(); render(); log(n===1?'Game started. You are playing against the computer.':'Game started. Everyone begins on Pass Go with 3 coins.');
+}
+
+function render(){
+  const p=players[turn];
+  document.getElementById('turnLabel').textContent=p.name+"'s Turn";
+  const coinLabel=document.getElementById('coinLabel');
+  coinLabel.textContent='🪙 Coins: '+p.coins;
+  coinLabel.classList.toggle('loseChoice',pendingCoinLoss>0&&!currentIsComputer());
+  coinLabel.onclick=(pendingCoinLoss>0&&!currentIsComputer())?()=>loseCoinToBank():null;
+  const banner=document.getElementById('coinBanner');
+  if(banner){banner.innerHTML=players.map((pl,i)=>`<div id="coinBadge${i}" class="coinBadge ${i===turn?'turn':''} ${i===turn&&pendingCoinLoss>0&&!pl.computer?'loseChoice':''}" data-coin-player="${i}"><span class="label">${pl.name}</span>🪙 ${pl.coins} coins</div>`).join('');}
+  document.querySelectorAll('[data-coin-player]').forEach(el=>{
+    el.onclick=()=>{ if(Number(el.dataset.coinPlayer)===turn && pendingCoinLoss>0 && !currentIsComputer()) loseCoinToBank(); };
+  });
+  document.getElementById('rollBtn').disabled=rolled||moving||currentIsComputer()||gameOver||!!pendingItem||pendingCoins>0||pendingCoinLoss>0||!!pendingMove;
+  document.getElementById('endBtn').disabled=true;
+  document.getElementById('storeBtn').disabled=currentIsComputer()||moving||gameOver||!!pendingItem||pendingCoins>0||pendingCoinLoss>0||!!pendingMove;
+  const bankBtn=document.getElementById('bankBtn');
+  bankBtn.disabled=pendingCoins<=0||currentIsComputer()||coinAnimating;
+  bankBtn.classList.toggle('attention', pendingCoins>0&&!currentIsComputer());
+  const pb=document.getElementById('pendingBox');
+  let noticeText='';
+  if(!currentIsComputer()){
+    if(pendingMove!==null) noticeText=`⚠️ CLICK THE HIGHLIGHTED BOARD SPACE TO MOVE ${lastRoll} SPACE${lastRoll>1?'S':''}!`;
+    else if(pendingItem) noticeText=`⚠️ CLICK <b>${items[pendingItem][1].toUpperCase()}</b> ON ${p.name.toUpperCase()}'S PLAYER BOARD!`;
+    else if(pendingCoins>0) noticeText=`⚠️ CLICK THE <b>BANK</b> TO COLLECT ${pendingCoins} COIN${pendingCoins>1?'S':''}!`;
+    else if(pendingCoinLoss>0) noticeText=`⚠️ CLICK YOUR <b>COIN PILE</b> TO LOSE ${pendingCoinLoss} COIN${pendingCoinLoss>1?'S':''} TO THE BANK!`;
+  }
+  if(pb){
+    pb.innerHTML=noticeText || ' ';
+    pb.classList.toggle('hidden', !noticeText);
+  }
+  playersDiv.innerHTML='';
+  players.forEach((pl,i)=>{
+    let c=document.createElement('div');c.className='playerCard '+(i===turn?'turn':'');
+    c.innerHTML=`<div class="row"><b>${pl.name}</b><span class="coinPill ${i===turn&&pendingCoinLoss>0&&!pl.computer?'loseChoice':''}" data-board-coin="${i}">🪙 ${pl.coins}</span></div><div class="icons">${Object.entries(items).map(([k,v])=>`<div class="icon ${pl.items[k]?'done':''} ${pendingItem===k&&i===turn&&!pl.items[k]&&!pl.computer?'selectable':''}" data-player="${i}" data-item="${k}"><div class="pic">${v[0]}</div>${v[1]}</div>`).join('')}</div>`;
+    playersDiv.appendChild(c);
+  });
+  document.querySelectorAll('[data-board-coin]').forEach(el=>{
+    el.onclick=()=>{ if(Number(el.dataset.boardCoin)===turn && pendingCoinLoss>0 && !currentIsComputer() && !coinAnimating) loseCoinToBank(); };
+  });
+  document.querySelectorAll('.icon.selectable').forEach(el=>el.onclick=()=>selectBoardIcon(el.dataset.item));
+  document.querySelectorAll('.spaceDot').forEach((d,i)=>{
+    d.classList.toggle('active',i===players[turn].pos);
+    d.classList.toggle('moveChoice',pendingMove===i&&!currentIsComputer());
+    d.onclick=(pendingMove===i&&!currentIsComputer())?()=>chooseMoveSpace(i):null;
+  });
+} 
+function log(m){let div=document.createElement('div');div.className='msg';div.textContent=m;logDiv.prepend(div)}
+function show(html,button='OK',cb=null,auto=false){
+  // Computer turns should move quietly: update the log/boards, but do not open popups.
+  if(auto){
+    setTimeout(()=>{ if(cb)cb(); },450);
+    return;
+  }
+  popupBox.innerHTML=html+`<p><button id="okPop">${button}</button></p>`;popup.classList.remove('hidden');
+  const close=()=>{popup.classList.add('hidden'); if(cb)cb();};
+  document.getElementById('okPop').onclick=close;
+}
+
+async function roll(){
+  if(rolled||moving||gameOver||pendingMove!==null)return;
+  let d=1+Math.floor(Math.random()*6); document.getElementById('dice').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][d-1];
+  rolled=true; lastRoll=d; log(players[turn].name+' rolled a '+d+'.');
+  const dest=(players[turn].pos+d)%spaces.length;
+  if(currentIsComputer()){
+    await slideTokenSteps(turn,d);
+    handleSpace(spaces[players[turn].pos]);
+  }else{
+    pendingMove=dest;
+    render();
+    log('Click the highlighted space to move.');
+  }
+}
+
+async function chooseMoveSpace(i){
+  if(currentIsComputer()||pendingMove===null||i!==pendingMove||moving||gameOver)return;
+  const steps=lastRoll;
+  pendingMove=null;
+  render();
+  await slideTokenSteps(turn,steps);
+  handleSpace(spaces[players[turn].pos]);
+}
+
+
+function animateCoinToPlayer(i){
+  return new Promise(resolve=>{
+    const bank=document.getElementById('bankBtn').getBoundingClientRect();
+    const target=(document.getElementById('coinBadge'+i)||document.getElementById('coinLabel')).getBoundingClientRect();
+    const coin=document.createElement('div'); coin.className='flyingCoin'; coin.textContent='$';
+    coin.style.left=(bank.left+bank.width/2-17)+'px'; coin.style.top=(bank.top+bank.height/2-17)+'px';
+    document.body.appendChild(coin);
+    requestAnimationFrame(()=>{ coin.style.left=(target.left+target.width/2-17)+'px'; coin.style.top=(target.top+target.height/2-17)+'px'; coin.style.transform='scale(.55)'; });
+    setTimeout(()=>{ coin.remove(); const badge=document.getElementById('coinBadge'+i); if(badge){badge.classList.add('coinTarget');setTimeout(()=>badge.classList.remove('coinTarget'),800);} resolve(); },700);
+  });
+}
+function animateCoinFromPlayerToBank(i){
+  return new Promise(resolve=>{
+    const source=(document.getElementById('coinBadge'+i)||document.getElementById('coinLabel')).getBoundingClientRect();
+    const bank=document.getElementById('bankBtn').getBoundingClientRect();
+    const coin=document.createElement('div'); coin.className='flyingCoin'; coin.textContent='$';
+    coin.style.left=(source.left+source.width/2-17)+'px'; coin.style.top=(source.top+source.height/2-17)+'px';
+    document.body.appendChild(coin);
+    requestAnimationFrame(()=>{ coin.style.left=(bank.left+bank.width/2-17)+'px'; coin.style.top=(bank.top+bank.height/2-17)+'px'; coin.style.transform='scale(.55)'; });
+    setTimeout(()=>{ coin.remove(); resolve(); },700);
+  });
+}
+
+async function gainCoins(amount, cb=null, auto=false){
+  const p=players[turn];
+  if(amount<0){
+    const loss=Math.min(p.coins,Math.abs(amount));
+    if(auto){p.coins=Math.max(0,p.coins-loss); render(); if(cb)cb(); return;}
+    if(loss===0){render(); if(cb)cb(); return;}
+    pendingCoinLoss+=loss; pendingAfter=cb; render(); return;
+  }
+  if(amount===0){ if(cb)cb(); return; }
+  if(auto){p.coins+=amount; render(); if(cb)cb(); return;}
+  pendingCoins+=amount; pendingAfter=cb; render();
+}
+async function collectFromBank(){
+  if(pendingCoins<=0||currentIsComputer()||coinAnimating)return;
+  const p=players[turn];
+  coinAnimating=true;
+  // Reserve exactly one pending coin immediately so fast repeated clicks cannot collect extras.
+  pendingCoins-=1;
+  render();
+  await animateCoinToPlayer(turn);
+  p.coins+=1;
+  coinAnimating=false;
+  render();
+  if(pendingCoins>0) return;
+  const cb=pendingAfter; pendingAfter=null; if(cb)cb();
+}
+async function loseCoinToBank(){
+  if(pendingCoinLoss<=0||currentIsComputer()||coinAnimating)return;
+  const p=players[turn];
+  if(p.coins<=0){ pendingCoinLoss=0; const cb=pendingAfter; pendingAfter=null; render(); if(cb)cb(); return; }
+  coinAnimating=true;
+  // Reserve exactly one pending loss immediately so fast repeated clicks cannot lose extras.
+  pendingCoinLoss-=1;
+  render();
+  await animateCoinFromPlayerToBank(turn);
+  p.coins=Math.max(0,p.coins-1);
+  coinAnimating=false;
+  render();
+  if(pendingCoinLoss>0) return;
+  const cb=pendingAfter; pendingAfter=null; if(cb)cb();
+}
+function awardItem(item, cb=null, auto=false){
+  const p=players[turn];
+  if(!item){if(cb)cb();return;}
+  if(p.items[item]){if(cb)cb();return;}
+  if(auto){p.items[item]=true; render(); if(cb)cb(); return;}
+  pendingItem=item; pendingAfter=cb; render();
+}
+function selectBoardIcon(item){
+  const p=players[turn];
+  if(!pendingItem||item!==pendingItem||p.items[item])return;
+  p.items[item]=true;
+  log(p.name+' placed a counter on '+items[item][1]+'.');
+  pendingItem=null;
+  const cb=pendingAfter; pendingAfter=null;
+  render();
+  if(cb)cb();
+}
+function handleSpace(s){
+  let p=players[turn], auto=currentIsComputer();
+  log(p.name+' landed on '+s.name+'.');
+  const done=()=>{ if(!checkWin()) finishTurnSoon(); };
+  if(s.type==='start'){show('<h2>Pass Go!</h2><p>Click the Bank to collect 3 coins.</p>','OK',()=>gainCoins(3,done,auto),auto);}
+  else if(s.type==='coins'){show(`<h2>${s.amount>0?'Good News!':'Hard Times'}</h2><p>${s.name}</p>${s.amount>0?'<p>Click the Bank to collect your coins.</p>':'<p>Click your coin pile to send a coin back to the Bank.</p>'}`,'OK',()=>gainCoins(s.amount,done,auto),auto);}
+  else if(s.type==='buy'){
+    if(p.items[s.item]) show(`<h2>Already Collected</h2><p>${p.name} already has ${items[s.item][1]}.</p>`,'OK',done,auto);
+    else if(p.coins>=s.cost){p.coins-=s.cost; show(`<h2>${items[s.item][0]} ${items[s.item][1]}</h2><p>${p.name} paid ${s.cost} coin${s.cost>1?'s':''}. Now click ${items[s.item][1]} on the player board to place the counter.</p>`, 'Great!', ()=>awardItem(s.item,done,auto), auto);}
+    else show(`<h2>Not Enough Coins</h2><p>${p.name} needs ${s.cost} coin${s.cost>1?'s':''} for ${items[s.item][1]}.</p>`,'OK',done,auto);
+  }
+  else if(s.type==='mystery'){drawMystery(done,auto);}
+  render();
+}
+function drawMystery(cb=null,auto=false){let p=players[turn], c=mystery[Math.floor(Math.random()*mystery.length)]; const after=()=>{ if(c.coins){gainCoins(c.coins, cb||checkWin, auto);} else if(c.item){awardItem(c.item, cb||checkWin, auto);} else if(cb)cb(); }; show(`<h2>Mystery Card</h2><p>${c.text}</p>${c.coins&&c.coins>0?'<p>Click the Bank to collect your coins.</p>':c.item?'<p>Then click the matching icon on your player board.</p>':''}`, 'OK', after, auto); log('Mystery card: '+c.text);}
+
+function openStore(){if(currentIsComputer()||moving||gameOver||pendingMove!==null||pendingCoins>0||pendingCoinLoss>0||pendingItem)return; let p=players[turn]; let choices=Object.entries(items).filter(([k])=>!p.items[k]); if(!choices.length){show('<h2>Score Card Complete</h2><p>You already have every item.</p>');return;} if(p.coins<5){show('<h2>General Store</h2><p>You need 5 coins to buy any space.</p>');return;} popupBox.innerHTML=`<h2>General Store</h2><p>Spend 5 coins to place a counter on any missing space.</p><div class="storeChoices">${choices.map(([k,v])=>`<button data-buy="${k}">${v[0]} ${v[1]}</button>`).join('')}</div><p><button id="cancelStore" class="red">Cancel</button></p>`; popup.classList.remove('hidden'); document.getElementById('cancelStore').onclick=()=>popup.classList.add('hidden'); document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let k=b.dataset.buy;p.coins-=5;popup.classList.add('hidden');log(p.name+' bought '+items[k][1]+' from the General Store. Click it on the player board.');awardItem(k,()=>checkWin(),false);});}
+function checkWin(){let p=players[turn]; if(Object.keys(items).every(k=>p.items[k])){gameOver=true; show(`<h2>🎉 ${p.name} Wins!</h2><p>${p.name==='Computer'?'The computer placed':'You placed'} counters on all 6 Valley Forge icons.</p><p>Washington's army is better supplied, better trained, and full of hope!</p>`,'Play Again',()=>{document.getElementById('startModal').classList.remove('hidden')}); return true;} return false;}
+
+function endTurn(){if(gameOver)return; rolled=false;pendingMove=null;lastRoll=0;turn=(turn+1)%players.length;render();maybeComputerTurn();}
+document.getElementById('bankBtn').onclick=collectFromBank;
+document.getElementById('rollBtn').onclick=roll;document.getElementById('endBtn').onclick=endTurn;document.getElementById('storeBtn').onclick=openStore;document.getElementById('newGameBtn').onclick=()=>document.getElementById('startModal').classList.remove('hidden');document.getElementById('rulesBtn').onclick=()=>show(`<h2>Rules</h2><div class="rules"><p><b>Aim:</b> Place a counter on all 6 icons on your Valley Forge player board.</p><p><b>Coins:</b> Start with 3. Collect 3 whenever you pass Go. Some spaces add or remove coins.</p><p><b>Supplies:</b> Land on shoes, rations, log cabins, or troops and pay the listed cost to collect that icon.</p><p><b>Morale:</b> Lafayette and von Steuben cannot be collected from board spaces. They may only be obtained from Mystery Cards or purchased from the General Store.</p><p><b>Interactive board:</b> After you roll, click the highlighted board space to move there. When you earn an item, click its matching icon on your player board to place the counter. When you gain coins, click the Bank; when you lose coins, click your coin pile to send coins back to the Bank.</p><p><b>General Store:</b> Spend 5 coins to buy any missing icon.</p></div>`);
+document.querySelectorAll('[data-players]').forEach(b=>b.onclick=()=>{document.getElementById('startModal').classList.add('hidden');newGame(parseInt(b.dataset.players));});
+newGame(1);
+maybeComputerTurn();
+</script>
+</body></html>
